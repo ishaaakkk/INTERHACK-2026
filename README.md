@@ -220,15 +220,20 @@ Crear un archivo `.env` en `customer-twin/` con las siguientes variables opciona
 
 ## Sección en inglés / English summary
 
-Customer Twin is a probabilistic commercial intelligence platform built for the Inibsa Smart Demand Signals hackathon. It combines:
+Customer Twin is a production-ready proof-of-concept for commercial intelligence and demand signal monitoring. It was designed for the Inibsa Smart Demand Signals hackathon and implements a fully modular architecture that separates data ingestion, statistical modeling, signal detection, recommendation, and visualization.
 
-- a data ingestion pipeline for weekly sales aggregation,
-- probabilistic digital twins per client-product family,
-- a six-type signal detector with urgency ranking,
-- an adaptive recommendation engine based on Thompson Sampling,
-- and a React dashboard for commercial teams.
+Key capabilities include:
 
-The backend is implemented with FastAPI and Python, while the frontend uses React + Vite and Chart.js. The repository is structured to reflect a clean separation between ETL, modeling, API, and UI layers.
+- a robust ETL pipeline that ingests and normalizes the Inibsa dataset into weekly client-product aggregates,
+- probabilistic digital twins for every `(client, product family)` using Poisson-Gamma and interpurchase-time models,
+- six signal categories that detect demand drop, campaign non-response, sustained technical deterioration, suspicious pauses, and cross-family negative trends,
+- urgency scoring and causal narrative generation to make each alert actionable,
+- a contextual multi-armed bandit recommender with Thompson Sampling for adaptive commercial action suggestions,
+- a React + Vite dashboard with alert prioritization, confidence-band charts, territorial filters, and optional ElevenLabs voice briefings.
+
+The backend is built with FastAPI and Python, while the frontend is implemented in React using Chart.js for data visualization. Shared Pydantic schemas enforce consistent contracts across ETL, modeling, API, and UI components.
+
+This repository is structured to showcase clean engineering practices, reproducible data pipelines, and an end-to-end commercial analytics product.
 
 ## Autores y participantes
 
