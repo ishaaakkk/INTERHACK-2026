@@ -1,46 +1,236 @@
-# INTERHACK 2026 - Customer Twin
+# Customer Twin — Sistema de Inteligencia Comercial Probabilística
 
-Benvingut al repositori principal del projecte **Customer Twin** creat per a l'Inibsa Hackathon (Smart Demand Signals). Aquest projecte conté és de caràcter probabilístic per a analitzar i predir el comportament de clients en base a sèries temporals de vendes.
+Customer Twin es un proyecto desarrollado para el hackathon **Inibsa Smart Demand Signals**. Implementa un motor de gemelos digitales probabilísticos para detectar desviaciones en el comportamiento de compra de clientes por familia de producto y convertirlas en alertas accionables para el equipo comercial.
 
-Tota la lògica de l'aplicació, el Backend (FastAPI) i el Frontend (React + Vite) viuen dins del directori `customer-twin/`.
+El repositorio principal organiza el proyecto en un monorepo con un backend Python/ FastAPI, un frontend React + Vite y una capa ETL que convierte el dataset de Inibsa en series temporales procesadas.
 
-## Com provar el projecte localment
+## Descripción General
 
-L'aplicació està estructurada per funcionar completament en el teu ordinador de manera senzilla, o bé es pot desplegar amb Docker/Vultr.
+Customer Twin automatiza el análisis de datos comerciales en las siguientes etapas:
 
-### 1. Requisits previs
-- **Python 3.10+**
-- **Node.js i npm**
-- **Dataset Original**: Has de col·locar l'arxiu `Datasets.xlsx` proporcionat per Inibsa a la ruta:
-  `customer-twin/data/raw/Datasets.xlsx`
+- ETL de datos crudos de `Datasets.xlsx` para obtener agregados semanales por cliente y categoría.
+- Modelado probabilístico de cada `(cliente, familia de producto)` mediante dos gemelos:
+  - `CommodityTwin`: modelo Poisson-Gamma para familias de consumo recurrente.
+  - `TechnicalTwin`: modelo de tiempos entre compras (IPT) con ajuste log-normal / Weibull.
+- Detección de señales comerciales con narrativa causal y scoring de urgencia.
+- Recomendación adaptativa con un **Contextual Multi-Armed Bandit** (Thompson Sampling).
+- Dashboard web interactivo con lista priorizada, detalle de señal, gráficos de bandas de confianza y exportación.
 
-### 2. Procés ETL (Processament de Dades)
-Abans d'engegar l'API, cal pre-processar les dades de l'Excel en arxius Parquet més ràpids.
+## Objetivos y competencias de Programación 2
+
+Este proyecto demuestra la aplicación de conceptos esenciales de ingeniería de software avanzada:
+
+- Programación modular y diseño por capas: ETL, modelos, detector, API, frontend.
+- Programación orientada a objetos y abstracción en los gemelos probabilísticos.
+- Gestión de datos con `pandas` y estructuras dinámicas de datos en memoria.
+- Validación de contrato entre capas con `Pydantic` y esquemas compartidos.
+- Arquitectura backend/frontend desacoplada y comunicación REST.
+- Manejo de dependencias y entornos con `requirements.txt` y Node.js.
+- Diseño de pipelines de datos reproducibles y procesos ETL automatizados.
+- Integración de servicios externos opcionales como MongoDB y ElevenLabs para voz.
+
+## Arquitectura y estructura de archivos
+
+El proyecto está organizado para que cada capa tenga su propia responsabilidad. Este es el árbol de directorios relevante:
+
+```
+/ (raíz)
+├── README.md
+├── plan.md
+├── customer_twin_specification.md
+├── Datasets.xlsx                    # Dataset original de Inibsa (no versionado)
+├── customer-twin/
+│   ├── Dockerfile
+│   ├── docker-compose.yml
+│   ├── README.md
+│   ├── requirements.txt
+│   ├── run.py
+│   ├── api/
+│   │   ├── __init__.py
+│   │   ├── bandit.py
+│   │   ├── db.py
+│   │   ├── demo_signals.py
+│   │   ├── main.py
+│   │   ├── scoring.py
+│   │   └── voice.py
+│   ├── data/
+│   │   ├── audio_cache/
+│   │   ├── processed/
+│   │   └── raw/
+│   ├── etl/
+│   │   ├── __init__.py
+│   │   ├── mappings.py
+│   │   ├── pipeline.py
+│   │   ├── territorial.py
+│   │   └── validators.py
+│   ├── frontend/
+│   │   ├── index.html
+│   │   ├── package.json
+│   │   ├── package-lock.json
+│   │   ├── vite.config.js
+│   │   └── src/
+│   │       ├── App.jsx
+│   │       ├── main.jsx
+│   │       ├── api/client.js
+│   │       ├── api/mockSignals.json
+│   │       ├── components/
+│   │       │   ├── AlertList.jsx
+│   │       │   ├── BanditBars.jsx
+│   │       │   ├── ConfidenceChart.jsx
+│   │       │   ├── DetailPanel.jsx
+│   │       │   ├── ROIBanner.jsx
+│   │       │   ├── Sidebar.jsx
+│   │       │   ├── TerritorialMap.jsx
+│   │       │   └── TopBar.jsx
+│   │       ├── styles/globals.css
+│   │       └── utils/recommendationActions.js
+│   ├── models/
+│   │   ├── __init__.py
+│   │   ├── narrative.py
+│   │   ├── signal_detector.py
+│   │   ├── twin_commodity.py
+│   │   └── twin_technical.py
+│   └── shared/
+│       ├── __init__.py
+│       └── schemas.py
+└── scripts/
+    └── deploy_vultr.sh
+```
+
+### Principales responsabilidades de cada carpeta
+
+- `customer-twin/etl/`: pipeline de ingestión, limpieza y agregación semanal de datos.
+- `customer-twin/models/`: lógica de gemelos digitales, detección de señales y generación de narrativa.
+- `customer-twin/api/`: servicio REST con FastAPI, endpoints de señales, feedback, voz y persistencia opcional.
+- `customer-twin/frontend/`: dashboard React + Vite para visualizar alertas, recomendaciones y gráficos.
+- `customer-twin/shared/schemas.py`: contratos de datos compartidos entre todas las capas.
+- `customer-twin/data/raw/`: ubicación esperada del dataset `Datasets.xlsx`.
+- `customer-twin/data/processed/`: salidas Parquet generadas por el ETL.
+
+## Tecnologías y herramientas
+
+- Lenguaje principal: Python 3.10+
+- Framework backend: FastAPI + Uvicorn
+- Data science: pandas, NumPy, SciPy
+- Validación: Pydantic
+- Frontend: React 18, Vite, Chart.js
+- API de voz opcional: ElevenLabs
+- Persistencia opcional: MongoDB Atlas
+- Contenerización: Docker y `docker-compose`
+- Gestión de paquetes: `pip` y `npm`
+
+## Requisitos e instalación
+
+### Dependencias
+
+- Python 3.10 o superior
+- Node.js y npm
+- Opcional: MongoDB Atlas para estado persistente
+- Opcional: clave `ELEVENLABS_API_KEY` para voz
+
+### Instalación local
+
+1. Entrar en la carpeta del proyecto principal:
+
 ```bash
-cd customer-twin
+cd /home/ishak/Downloads/INTERHACK2026/customer-twin
+```
+
+2. Instalar dependencias Python:
+
+```bash
 python -m pip install -r requirements.txt
+```
+
+3. Instalar dependencias del frontend:
+
+```bash
+cd frontend
+npm install
+cd ..
+```
+
+4. Copiar el dataset de Inibsa:
+
+```bash
+cp /ruta/a/Datasets.xlsx data/raw/Datasets.xlsx
+```
+
+5. Ejecutar el ETL para generar los archivos procesados:
+
+```bash
 python -m etl.pipeline
 ```
-Això crearà diversos arxius `.parquet` a `data/processed/`. **Aquest pas només s'ha de fer una vegada.**
 
-### 3. Arrencar l'API (Backend)
+6. Ejecutar el backend:
+
 ```bash
-cd customer-twin
 python -m uvicorn api.main:app --reload --port 8000
 ```
-L'API serà accessible a `http://127.0.0.1:8000`.
 
-*(Opcional: Si vols àudio/briefings per veu, crea un arxiu `.env` dins de `customer-twin/` afegint-hi `ELEVENLABS_API_KEY=el_teu_token`).*
+7. Ejecutar el frontend en otra terminal:
 
-### 4. Arrencar el Dashboard (Frontend)
-Obre un altre terminal:
 ```bash
-cd customer-twin/frontend
-npm install
+cd frontend
 npm run dev
 ```
-Ara pots obrir el teu navegador a **[http://127.0.0.1:5173](http://127.0.0.1:5173)** i gaudir de l'aplicació!
 
-## Desplegament
-El repositori ja està configurat per ser publicat al núvol (Vultr) mitjançant GitHub Actions. Les accions es llancen de forma automàtica cada vegada que s'envien canvis a la branca `main`.
-Pots veure l'arxiu de CI/CD a `.github/workflows/deploy-vultr.yml` i la configuració Dockeritzada dins de `docker-compose.yml`.
+8. Abrir el dashboard:
+
+```text
+http://127.0.0.1:5173
+```
+
+### Alternativa de arranque completo
+
+Si el entorno local ya está preparado, puede iniciarse con el script único:
+
+```bash
+cd customer-twin
+python run.py
+```
+
+### Variables de entorno recomendadas
+
+Crear un archivo `.env` en `customer-twin/` con las siguientes variables opcionales:
+
+- `MONGO_DB_LINK` — URI de MongoDB Atlas
+- `MONGO_DB_NAME` — `InibsaProject` por defecto
+- `ELEVENLABS_API_KEY` — API key para generar voz
+- `ELEVENLABS_VOICE_ID` — ID de voz de ElevenLabs
+
+## Características principales
+
+- Pipeline ETL reproducible que procesa el dataset de Inibsa y genera parquet optimizados.
+- Gemelos digitales por cliente y familia con modelos estadísticos separados:
+  - Poisson-Gamma para commodities.
+  - Log-normal / Weibull para productos técnicos.
+- Detección de señales comerciales con taxonomía de seis tipos:
+  - `FUGA_PARCIAL_COMMODITY`
+  - `DEMANDA_NO_CAPTURADA`
+  - `DETERIORO_SOSTENIDO_TECNICO`
+  - `PAUSA_SOSPECHOSA`
+  - `CAMPAIGN_NO_RESPONSE`
+  - `SEÑAL_CRUZADA_NEGATIVA`
+- Scoring de urgencia y narrativa causal para priorizar acciones.
+- Recomendador adaptativo con Contextual Multi-Armed Bandit (Thompson Sampling).
+- Frontend React con lista de alertas, panel de detalle, gráficos de banda de confianza y filtros territoriales.
+- Soporte de feedback del usuario y persistencia de estado opcional via MongoDB.
+- Exportación a CSV y voz sintética opcional para briefing ejecutivo.
+
+## Sección en inglés / English summary
+
+Customer Twin is a probabilistic commercial intelligence platform built for the Inibsa Smart Demand Signals hackathon. It combines:
+
+- a data ingestion pipeline for weekly sales aggregation,
+- probabilistic digital twins per client-product family,
+- a six-type signal detector with urgency ranking,
+- an adaptive recommendation engine based on Thompson Sampling,
+- and a React dashboard for commercial teams.
+
+The backend is implemented with FastAPI and Python, while the frontend uses React + Vite and Chart.js. The repository is structured to reflect a clean separation between ETL, modeling, API, and UI layers.
+
+## Autores y participantes
+
+- **Equipo de desarrollo:** Irina Regueiro, Mohammed Dari, Oscar Nagl y Martí Castells
+- **Evento:** Inibsa Smart Demand Signals / INTERHACK 2026
