@@ -16,7 +16,7 @@ Customer Twin automatiza el análisis de datos comerciales en las siguientes eta
 - Recomendación adaptativa con un **Contextual Multi-Armed Bandit** (Thompson Sampling).
 - Dashboard web interactivo con lista priorizada, detalle de señal, gráficos de bandas de confianza y exportación.
 
-## Objetivos y competencias de Programación 2
+## Objetivos y competencias
 
 Este proyecto demuestra la aplicación de conceptos esenciales de ingeniería de software avanzada:
 
